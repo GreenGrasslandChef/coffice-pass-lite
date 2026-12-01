@@ -6,6 +6,7 @@
   const AUTO_LOGIN_URL = API_BASE + '/login/autoLogin';
   const QR_URL = API_BASE + '/door/doorQuickMark';
   const PROJECT_LIST_URL = API_BASE + '/home/findProject';
+  const LAST_PROJECT_URL = API_BASE + '/user/getLastProjectId';
   const SUCCESS = '1';
   const LOGIN_TYPE_PASSWORD = 1;
   const REFRESH_SEC = 15;
@@ -25,6 +26,8 @@
     projectId: $('project-id'),
     tokenDirect: $('token-direct'),
     userIdDirect: $('user-id-direct'),
+    projectPicker: $('project-picker'),
+    projectPickerWrap: $('project-picker-wrap'),
   };
 
   let state = loadState();
@@ -152,32 +155,80 @@
     state.userId = r.user && r.user.userId;
     state.userName = r.user && (r.user.userName || r.user.name);
     if (json.timestamp) state.serverTimestamp = json.timestamp;
+    if (r.enterpriseInfo) state.enterpriseInfo = r.enterpriseInfo;
   }
 
-  async function ensureProject() {
-    if (state.projectId && state.projectName) return;
-    const manual = ui.projectId.value.trim();
+  function applyProject(project) {
+    if (!project) return false;
+    const id = project.projectId != null ? project.projectId : project.id;
+    if (id == null || id === '') return false;
+    state.projectId = String(id);
+    state.projectName = project.projectName || project.name || ('项目 ' + state.projectId);
+    saveState();
+    if (ui.projectName) ui.projectName.textContent = state.projectName;
+    if (ui.projectPicker) ui.projectPicker.value = state.projectId;
+    return true;
+  }
+
+  function isDefaultProject(p) {
+    if (!p || p.defaultFlag == null) return false;
+    const f = p.defaultFlag;
+    if (typeof f === 'object' && f.code != null) return f.code === 10 || f.code === '10';
+    return !!f;
+  }
+
+  async function ensureProject(options) {
+    const force = options && options.force;
+    const manual = ui.projectId && ui.projectId.value.trim();
     if (manual) {
       state.projectId = manual;
       state.projectName = '项目 ' + manual;
       saveState();
       return;
     }
+    if (!force && state.projectId && state.projectName) return;
+
+    const last = await apiPost(LAST_PROJECT_URL, {}, { silent: true });
+    if (last.ok && last.json.result && applyProject(last.json.result)) return;
+
     const { ok, json } = await apiPost(PROJECT_LIST_URL, {}, { silent: true });
     if (!ok || !json.result || !json.result.length) {
-      throw new Error('无法获取项目列表，请在登录页填写项目 ID');
+      throw new Error('无法获取项目，请在登录页填写项目 ID 或点「切换项目」');
     }
-    const picked = json.result.find((p) => p.defaultFlag) || json.result[0];
-    state.projectId = String(picked.projectId || picked.id);
-    state.projectName = picked.projectName || picked.name || state.projectId;
-    saveState();
+    const picked =
+      json.result.find(isDefaultProject) ||
+      json.result.find((p) => (p.projectName || '').indexOf('中粮') >= 0) ||
+      json.result[0];
+    if (!applyProject(picked)) {
+      throw new Error('项目数据异常');
+    }
+  }
+
+  async function fillProjectPicker() {
+    if (!ui.projectPicker) return;
+    const { ok, json } = await apiPost(PROJECT_LIST_URL, {}, { silent: true });
+    if (!ok || !json.result) return;
+    ui.projectPicker.innerHTML = '';
+    json.result.forEach((p) => {
+      const id = String(p.projectId != null ? p.projectId : p.id);
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = p.projectName || p.name || id;
+      if (id === state.projectId) opt.selected = true;
+      ui.projectPicker.appendChild(opt);
+    });
+    if (ui.projectPickerWrap) ui.projectPickerWrap.classList.remove('hidden');
   }
 
   async function fetchQr() {
     ui.statusMsg.textContent = '正在获取二维码…';
     const { ok, json } = await apiPost(QR_URL, {}, { silent: true });
     if (!ok) {
-      ui.statusMsg.textContent = json.msg || '获取失败，点击刷新重试';
+      const detail = json.code ? '[' + json.code + '] ' : '';
+      ui.statusMsg.textContent = detail + (json.msg || '获取失败，可切换项目后重试');
+      if (ui.projectPickerWrap) ui.projectPickerWrap.classList.remove('hidden');
+      const el = $('qrcode');
+      if (el) el.innerHTML = '';
       return false;
     }
     const payload = json.result;
@@ -240,8 +291,9 @@
       if (!state.token) throw new Error('请先登录');
       const authed = await autoLogin();
       if (!authed && !state.token) throw new Error('登录已失效，请重新登录');
-      await ensureProject();
+      await ensureProject({ force: false });
       showQrScreen();
+      await fillProjectPicker();
       await fetchQr();
       startAutoRefresh();
     } catch (e) {
@@ -267,9 +319,10 @@
       } else {
         state.projectId = '';
         state.projectName = '';
+        await ensureProject({ force: true });
       }
-      await ensureProject();
       showQrScreen();
+      await fillProjectPicker();
       await fetchQr();
       startAutoRefresh();
     } catch (e) {
@@ -281,7 +334,34 @@
   });
 
   $('btn-refresh').addEventListener('click', () => fetchQr());
-  $('btn-settings').addEventListener('click', () => showLoginScreen());
+  $('btn-settings').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = loadState();
+    if (state.mobile) ui.mobile.value = state.mobile;
+    showLoginScreen();
+    ui.loginError.textContent = '已清除本地登录信息，请重新登录';
+    ui.loginError.classList.remove('hidden');
+  });
+
+  const btnSwitch = $('btn-switch-project');
+  if (btnSwitch) {
+    btnSwitch.addEventListener('click', async () => {
+      await fillProjectPicker();
+      if (ui.projectPickerWrap) ui.projectPickerWrap.classList.remove('hidden');
+    });
+  }
+  if (ui.projectPicker) {
+    ui.projectPicker.addEventListener('change', async () => {
+      const id = ui.projectPicker.value;
+      const name = ui.projectPicker.options[ui.projectPicker.selectedIndex].text;
+      state.projectId = id;
+      state.projectName = name;
+      saveState();
+      ui.projectName.textContent = name;
+      await fetchQr();
+      startAutoRefresh();
+    });
+  }
 
   $('btn-token-save').addEventListener('click', async () => {
     ui.loginError.classList.add('hidden');

@@ -143,6 +143,27 @@ textarea {
   margin: 4px 0 0;
 }
 
+.project-picker {
+  margin: 0 0 12px;
+}
+
+.project-picker label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.project-picker select {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #3d4452;
+  background: var(--card);
+  color: var(--text);
+  font-size: 1rem;
+}
+
 .advanced {
   margin-top: 20px;
   color: var(--muted);
