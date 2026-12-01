@@ -1,0 +1,9 @@
+{
+  "name": "COFFICE通行码",
+  "short_name": "通行码",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#22262f",
+  "theme_color": "#22262f",
+  "orientation": "portrait"
+}
