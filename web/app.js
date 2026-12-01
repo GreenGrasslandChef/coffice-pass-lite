@@ -20,6 +20,7 @@
     projectName: $('project-name'),
     countdown: $('countdown'),
     statusMsg: $('status-msg'),
+    debugMsg: $('debug-msg'),
     loginError: $('login-error'),
     mobile: $('mobile'),
     password: $('password'),
@@ -250,12 +251,12 @@
     }
     const codeText = String(payload).trim();
     renderQr(codeText);
-    ui.statusMsg.textContent =
-      '请将二维码对准闸机或门禁扫描窗口 · 码长' +
-      codeText.length +
-      ' · 校验' +
-      payloadFingerprint(codeText) +
-      '（与官方同时刷新应对齐）';
+    ui.statusMsg.textContent = '请将二维码对准闸机或门禁扫描窗口';
+    if (ui.debugMsg) {
+      ui.debugMsg.textContent =
+        '码长 ' + codeText.length + ' · 校验 ' + payloadFingerprint(codeText) + '（与官方同时刷新可对比）';
+      ui.debugMsg.classList.remove('hidden');
+    }
     resetCountdown();
     return true;
   }
@@ -264,8 +265,6 @@
     if (qrInstance) return;
     qrContainer = $('qrcode');
     const size = qrPixelSize();
-    qrContainer.style.width = size + 'px';
-    qrContainer.style.height = size + 'px';
     qrInstance = new QRCode(qrContainer, {
       width: size,
       height: size,
@@ -277,31 +276,21 @@
 
   function renderQr(text) {
     ensureQrEngine();
-    qrInstance.clear();
-    qrInstance.makeCode(text);
-    const img = qrContainer.querySelector('img');
-    const canvas = qrContainer.querySelector('canvas');
     const size = qrPixelSize();
-    if (img) {
-      img.style.width = size + 'px';
-      img.style.height = size + 'px';
-      img.style.maxWidth = 'none';
-      img.style.imageRendering = 'pixelated';
-    }
-    if (canvas) {
-      canvas.style.width = size + 'px';
-      canvas.style.height = size + 'px';
-    }
+    qrInstance.clear();
+    qrInstance._htOption.width = size;
+    qrInstance._htOption.height = size;
+    qrInstance.makeCode(text);
   }
 
   function resetCountdown() {
     countLeft = REFRESH_SEC;
-    ui.countdown.textContent = countLeft + ' 秒后自动刷新';
+    ui.countdown.textContent = '二维码将在' + countLeft + '秒后刷新';
     clearInterval(countTimer);
     countTimer = setInterval(() => {
       countLeft -= 1;
       if (countLeft > 0) {
-        ui.countdown.textContent = countLeft + ' 秒后自动刷新';
+        ui.countdown.textContent = '二维码将在' + countLeft + '秒后刷新';
       } else {
         ui.countdown.textContent = '正在刷新…';
       }

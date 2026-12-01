@@ -1,10 +1,11 @@
 :root {
-  --bg: #22262f;
-  --card: #2c313c;
-  --text: #f5f5f5;
-  --muted: #9aa3b2;
+  --bg: #3a4049;
+  --bg-deep: #292c38;
+  --text: #ffffff;
+  --muted: #c8cdd3;
   --accent: #c8a04d;
   --danger: #e57373;
+  --card-login: #2c313c;
 }
 
 * {
@@ -15,20 +16,121 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(90deg, #292c38 0%, #444b54 100%);
   color: var(--text);
 }
 
 .screen {
   min-height: 100vh;
-  padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
 }
 
+.screen-pass {
+  padding: 0;
+}
+
 .hidden {
   display: none !important;
+}
+
+/* 与官方 go_through_QR_code 顶栏 */
+.pass-nav {
+  height: 44px;
+  padding-top: max(0px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #22262f;
+}
+
+.pass-nav-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.back-img {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px 24px;
+  min-height: calc(100vh - 44px - env(safe-area-inset-top));
+}
+
+.pass-stack {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.project-name {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+}
+
+/* 官方白底二维码区域 */
+.div-img-QR {
+  width: 100%;
+  padding: 26px 28px 16px;
+  background: #ffffff !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+#qrcode {
+  background: #ffffff;
+  line-height: 0;
+}
+
+#qrcode img,
+#qrcode canvas {
+  display: block;
+  max-width: none !important;
+  image-rendering: pixelated;
+}
+
+.message-wrapper {
+  width: 100%;
+  margin-top: 5px;
+  text-align: center;
+}
+
+.message {
+  margin: 0;
+  font-size: 12px;
+  color: #333333;
+}
+
+.div-message {
+  margin: 46px 0 0;
+  max-width: 310px;
+  font-size: 17px;
+  color: #ffffff;
+  text-align: center;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.debug-msg {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 登录页 */
+#screen-login {
+  padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
 }
 
 .top h1 {
@@ -41,47 +143,6 @@ body {
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.qr-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.qr-box {
-  background: #fff;
-  border-radius: 8px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: content-box;
-  line-height: 0;
-}
-
-.qr-box img,
-.qr-box canvas {
-  display: block;
-  max-width: none !important;
-  width: auto;
-  height: auto;
-  image-rendering: pixelated;
-}
-
-.hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-.hint.small {
-  font-size: 0.85rem;
-  text-align: center;
-  max-width: 20rem;
 }
 
 .form {
@@ -103,7 +164,7 @@ textarea {
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #3d4452;
-  background: var(--card);
+  background: var(--card-login);
   color: var(--text);
   font-size: 1rem;
 }
@@ -138,6 +199,10 @@ textarea {
   display: flex;
   gap: 10px;
   flex-direction: column;
+  width: 100%;
+  max-width: 340px;
+  margin: 20px auto 0;
+  padding: 0 16px 24px;
 }
 
 .error {
@@ -147,7 +212,10 @@ textarea {
 }
 
 .project-picker {
-  margin: 0 0 12px;
+  margin: 0 auto 12px;
+  width: 100%;
+  max-width: 340px;
+  padding: 0 16px;
 }
 
 .project-picker label {
@@ -162,7 +230,7 @@ textarea {
   padding: 12px;
   border-radius: 10px;
   border: 1px solid #3d4452;
-  background: var(--card);
+  background: var(--card-login);
   color: var(--text);
   font-size: 1rem;
 }

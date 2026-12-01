@@ -11,16 +11,23 @@
 </head>
 <body>
   <div id="app">
-  <section id="screen-qr" class="screen hidden">
-    <header class="top">
-      <h1>通行二维码</h1>
-      <p id="project-name" class="sub"></p>
-    </header>
-    <div class="qr-wrap">
-      <div id="qrcode" class="qr-box"></div>
-      <p id="countdown" class="hint"></p>
-      <p id="status-msg" class="hint small"></p>
+  <section id="screen-qr" class="screen screen-pass hidden">
+  <header class="pass-nav">
+    <h1 class="pass-nav-title">通行二维码</h1>
+  </header>
+  <div class="back-img">
+    <div class="pass-stack">
+      <p id="project-name" class="project-name"></p>
+      <div class="div-img-QR">
+        <div id="qrcode"></div>
+        <div class="message-wrapper">
+          <p id="countdown" class="message"></p>
+        </div>
+      </div>
+      <p id="status-msg" class="div-message"></p>
+      <p id="debug-msg" class="debug-msg hidden"></p>
     </div>
+  </div>
     <div id="project-picker-wrap" class="project-picker hidden">
       <label for="project-picker">当前写字楼（须与原管家一致）</label>
       <select id="project-picker"></select>
@@ -35,7 +42,7 @@
   <section id="screen-login" class="screen">
     <header class="top">
       <h1>COFFICE 通行</h1>
-      <p class="sub">登录后仅显示门禁二维码，约 15 秒自动刷新</p>
+      <p class="sub">登录后仅显示门禁二维码，约 10 秒自动刷新</p>
     </header>
     <form id="login-form" class="form">
       <label>手机号</label>
