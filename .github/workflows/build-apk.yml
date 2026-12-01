@@ -3,6 +3,9 @@ name: Build Pass Lite APK
 on:
   workflow_dispatch:
 
+env:
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,10 +19,25 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platforms;android-34 build-tools;34.0.0
+      - name: Install Android SDK components
+        run: |
+          SDKM=""
+          for d in latest 16.0 12.0 11.0; do
+            if [ -x "${ANDROID_SDK_ROOT}/cmdline-tools/${d}/bin/sdkmanager" ]; then
+              SDKM="${ANDROID_SDK_ROOT}/cmdline-tools/${d}/bin/sdkmanager"
+              break
+            fi
+          done
+          if [ -z "$SDKM" ]; then
+            SDKM="$(find "${ANDROID_SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1)"
+          fi
+          if [ -z "$SDKM" ]; then
+            echo "sdkmanager not found under ${ANDROID_SDK_ROOT}"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "platforms;android-33" "build-tools;33.0.2"
 
       - name: Sync web into Android assets
         run: |
