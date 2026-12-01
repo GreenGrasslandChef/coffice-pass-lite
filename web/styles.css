@@ -53,20 +53,23 @@ body {
 }
 
 .qr-box {
-  width: min(72vw, 280px);
-  min-height: min(72vw, 280px);
   background: #fff;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 8px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: content-box;
+  line-height: 0;
 }
 
-.qr-box img {
+.qr-box img,
+.qr-box canvas {
   display: block;
-  max-width: 100%;
+  max-width: none !important;
+  width: auto;
   height: auto;
+  image-rendering: pixelated;
 }
 
 .hint {

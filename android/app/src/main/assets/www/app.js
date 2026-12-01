@@ -9,7 +9,7 @@
   const LAST_PROJECT_URL = API_BASE + '/user/getLastProjectId';
   const SUCCESS = '1';
   const LOGIN_TYPE_PASSWORD = 1;
-  const REFRESH_SEC = 15;
+  const REFRESH_SEC = 10;
   const STORAGE_KEY = 'coffice_pass_lite_v1';
 
   const $ = (id) => document.getElementById(id);
@@ -35,7 +35,19 @@
   let countTimer = null;
   let countLeft = REFRESH_SEC;
   let qrInstance = null;
+  let qrContainer = null;
   const QR_LEVEL_L = 1;
+
+  function qrPixelSize() {
+    return Math.round((252 * document.documentElement.clientWidth) / 375);
+  }
+
+  function payloadFingerprint(text) {
+    let h = 5381;
+    const s = String(text);
+    for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i);
+    return (h >>> 0).toString(16).toUpperCase().slice(0, 8);
+  }
 
   function loadState() {
     try {
@@ -236,22 +248,50 @@
       ui.statusMsg.textContent = '暂无通行权限或当前无有效码';
       return false;
     }
-    renderQr(payload);
-    ui.statusMsg.textContent = '请将二维码对准闸机或门禁扫描窗口';
+    const codeText = String(payload).trim();
+    renderQr(codeText);
+    ui.statusMsg.textContent =
+      '请将二维码对准闸机或门禁扫描窗口 · 码长' +
+      codeText.length +
+      ' · 校验' +
+      payloadFingerprint(codeText) +
+      '（与官方同时刷新应对齐）';
     resetCountdown();
     return true;
   }
 
-  function renderQr(text) {
-    const el = $('qrcode');
-    const size = Math.min(Math.floor(window.innerWidth * 0.72), 280);
-    el.innerHTML = '';
-    qrInstance = new QRCode(el, {
+  function ensureQrEngine() {
+    if (qrInstance) return;
+    qrContainer = $('qrcode');
+    const size = qrPixelSize();
+    qrContainer.style.width = size + 'px';
+    qrContainer.style.height = size + 'px';
+    qrInstance = new QRCode(qrContainer, {
       width: size,
       height: size,
       correctLevel: QR_LEVEL_L,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
     });
+  }
+
+  function renderQr(text) {
+    ensureQrEngine();
+    qrInstance.clear();
     qrInstance.makeCode(text);
+    const img = qrContainer.querySelector('img');
+    const canvas = qrContainer.querySelector('canvas');
+    const size = qrPixelSize();
+    if (img) {
+      img.style.width = size + 'px';
+      img.style.height = size + 'px';
+      img.style.maxWidth = 'none';
+      img.style.imageRendering = 'pixelated';
+    }
+    if (canvas) {
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+    }
   }
 
   function resetCountdown() {
