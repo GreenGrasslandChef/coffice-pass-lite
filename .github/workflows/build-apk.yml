@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Install Android SDK components
         run: |
@@ -52,10 +53,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.2"
+          dependency-graph: generate-and-submit
+          cache-read-only: false
 
       - name: Assemble debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -e
+          for attempt in 1 2 3 4 5; do
+            echo "=== Gradle attempt ${attempt} ==="
+            if gradle assembleDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "Build failed (often Maven 429); waiting 60s..."
+              sleep 60
+            fi
+          done
+          exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
