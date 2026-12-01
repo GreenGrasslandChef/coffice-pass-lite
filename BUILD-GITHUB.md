@@ -37,7 +37,14 @@ git init
 git add .
 git commit -m "pass-lite: GitHub Actions 云端构建"
 git branch -M main
-git remote add origin https://github.com/你的用户名/coffice-pass-lite.git
+git remote add origin https://github.com/GreenGrasslandChef/coffice-pass-lite.git
+git push -u origin main
+```
+
+若提示 `remote origin already exists` 或地址错了：
+
+```powershell
+git remote set-url origin https://github.com/GreenGrasslandChef/coffice-pass-lite.git
 git push -u origin main
 ```
 
