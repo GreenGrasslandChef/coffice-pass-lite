@@ -7,6 +7,7 @@
   const QR_URL = API_BASE + '/door/doorQuickMark';
   const PROJECT_LIST_URL = API_BASE + '/home/findProject';
   const SUCCESS = '1';
+  const LOGIN_TYPE_PASSWORD = 1;
   const REFRESH_SEC = 15;
   const STORAGE_KEY = 'coffice_pass_lite_v1';
 
@@ -43,6 +44,21 @@
 
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function deviceMeta() {
+    const ua = navigator.userAgent || '';
+    const android = ua.match(/Android\s+([\d.]+)/i);
+    const version = android ? android[1] : '14';
+    let model = 'Android WebView';
+    if (ua.includes('Android')) {
+      const m = ua.match(/;\s*([^;]+)\s+Build\//);
+      if (m) model = m[1].trim();
+    }
+    return {
+      mobileModel: model,
+      mobileSystemVersion: 'Android ' + version,
+    };
   }
 
   function deviceId() {
@@ -89,7 +105,8 @@
     const json = await res.json();
     if (json.code !== SUCCESS) {
       if (!silent) {
-        throw new Error(json.msg || '接口错误 ' + json.code);
+        const detail = json.code ? '[' + json.code + '] ' : '';
+        throw new Error(detail + (json.msg || '接口错误'));
       }
       return { ok: false, json };
     }
@@ -97,11 +114,13 @@
   }
 
   async function loginWithPassword(mobile, password) {
+    const meta = deviceMeta();
     const { ok, json } = await apiPost(LOGIN_URL, {
       mobile,
       password,
-      mobileModel: 'PassLite',
-      mobileSystemVersion: 'Android PassLite',
+      mobileModel: meta.mobileModel,
+      mobileSystemVersion: meta.mobileSystemVersion,
+      type: LOGIN_TYPE_PASSWORD,
     });
     if (!ok) throw new Error(json.msg || '登录失败');
     applyLoginResult(json);
@@ -116,8 +135,8 @@
       {
         mobile: state.mobile,
         deviceNum: deviceId(),
-        mobileModel: 'PassLite',
-        mobileSystemVersion: 'Android PassLite',
+        mobileModel: deviceMeta().mobileModel,
+        mobileSystemVersion: deviceMeta().mobileSystemVersion,
       },
       { silent: true }
     );
